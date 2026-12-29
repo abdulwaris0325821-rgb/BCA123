@@ -1,0 +1,284 @@
+{
+  "entities": {
+    "Student": {
+      "title": "Student",
+      "description": "Enrolled student record managed by academy admins.",
+      "type": "object",
+      "properties": {
+        "studentCode": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "fatherName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "whatsapp": { "type": "string", "maxLength": 30 },
+        "course": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "batch": { "type": "string", "maxLength": 40 },
+        "monthlyFee": { "type": "number" },
+        "admissionDate": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["active", "inactive", "completed"] },
+        "address": { "type": "string", "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentCode", "name", "fatherName", "course", "batch", "monthlyFee", "admissionDate", "status", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily student attendance entry (Present / Absent / Leave).",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "maxLength": 128 },
+        "studentCode": { "type": "string", "maxLength": 32 },
+        "studentName": { "type": "string", "maxLength": 100 },
+        "course": { "type": "string", "maxLength": 80 },
+        "date": { "type": "string", "maxLength": 10 },
+        "month": { "type": "string", "maxLength": 7 },
+        "status": { "type": "string", "enum": ["P", "A", "L"] },
+        "markedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentCode", "studentName", "course", "date", "month", "status", "markedBy", "createdAt", "updatedAt"]
+    },
+    "FeeRecord": {
+      "title": "FeeRecord",
+      "description": "Monthly fee Bring / Not Bring record and receipt slip details.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "maxLength": 128 },
+        "studentCode": { "type": "string", "maxLength": 32 },
+        "studentName": { "type": "string", "maxLength": 100 },
+        "fatherName": { "type": "string", "maxLength": 100 },
+        "course": { "type": "string", "maxLength": 80 },
+        "month": { "type": "string", "maxLength": 7 },
+        "amount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["paid", "unpaid", "partial"] },
+        "receiptNo": { "type": "string", "maxLength": 40 },
+        "paidDate": { "type": "string", "maxLength": 20 },
+        "paymentMethod": { "type": "string", "enum": ["cash", "easypaisa", "jazzcash", "bank"] },
+        "notes": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentCode", "studentName", "fatherName", "course", "month", "amount", "paidAmount", "status", "createdAt", "updatedAt"]
+    },
+    "CertificateRecord": {
+      "title": "CertificateRecord",
+      "description": "Issued or registered student diploma certificates.",
+      "type": "object",
+      "properties": {
+        "certNumber": { "type": "string", "maxLength": 40 },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "studentCode": { "type": "string", "maxLength": 32 },
+        "studentName": { "type": "string", "maxLength": 100 },
+        "fatherName": { "type": "string", "maxLength": 100 },
+        "course": { "type": "string", "maxLength": 80 },
+        "duration": { "type": "string", "maxLength": 40 },
+        "grade": { "type": "string", "maxLength": 10 },
+        "issueDate": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["issued", "pending", "revoked"] },
+        "remarks": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["certNumber", "studentId", "studentCode", "studentName", "fatherName", "course", "duration", "grade", "issueDate", "status", "createdAt", "updatedAt"]
+    },
+    "ResultRecord": {
+      "title": "ResultRecord",
+      "description": "Student exam marks and percentage result sheet.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "maxLength": 128 },
+        "studentCode": { "type": "string", "maxLength": 32 },
+        "studentName": { "type": "string", "maxLength": 100 },
+        "course": { "type": "string", "maxLength": 80 },
+        "examTitle": { "type": "string", "maxLength": 80 },
+        "examDate": { "type": "string", "maxLength": 20 },
+        "typingWpm": { "type": "number" },
+        "theoryMarks": { "type": "number" },
+        "practicalMarks": { "type": "number" },
+        "totalMarks": { "type": "number" },
+        "obtainedMarks": { "type": "number" },
+        "percentage": { "type": "number" },
+        "grade": { "type": "string", "maxLength": 10 },
+        "status": { "type": "string", "enum": ["pass", "fail"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentCode", "studentName", "course", "examTitle", "examDate", "totalMarks", "obtainedMarks", "percentage", "grade", "status", "createdAt", "updatedAt"]
+    },
+    "Teacher": {
+      "title": "Teacher",
+      "description": "Academy faculty member and salary profile.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "monthlySalary": { "type": "number" },
+        "joinDate": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phone", "subject", "monthlySalary", "joinDate", "status", "createdAt", "updatedAt"]
+    },
+    "TeacherAttendance": {
+      "title": "TeacherAttendance",
+      "description": "Daily teacher attendance entry.",
+      "type": "object",
+      "properties": {
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "teacherName": { "type": "string", "maxLength": 100 },
+        "date": { "type": "string", "maxLength": 10 },
+        "month": { "type": "string", "maxLength": 7 },
+        "status": { "type": "string", "enum": ["P", "A", "L"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["teacherId", "teacherName", "date", "month", "status", "createdAt", "updatedAt"]
+    },
+    "FinanceEntry": {
+      "title": "FinanceEntry",
+      "description": "Academy income and expense ledger entry (rent, electricity, salary, fees).",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "category": { "type": "string", "maxLength": 60 },
+        "title": { "type": "string", "maxLength": 120 },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "maxLength": 10 },
+        "month": { "type": "string", "maxLength": 7 },
+        "notes": { "type": "string", "maxLength": 250 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "category", "title", "amount", "date", "month", "createdAt", "updatedAt"]
+    },
+    "OnlineAdmission": {
+      "title": "OnlineAdmission",
+      "description": "Public online admission request submitted by prospective students.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "fatherName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 30 },
+        "whatsapp": { "type": "string", "maxLength": 30 },
+        "course": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "preferredBatch": { "type": "string", "maxLength": 40 },
+        "education": { "type": "string", "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "fatherName", "phone", "course", "preferredBatch", "status", "createdAt"]
+    },
+    "Notice": {
+      "title": "Notice",
+      "description": "Public academy notice or holiday/exam announcement.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "titlePs": { "type": "string", "maxLength": 150 },
+        "body": { "type": "string", "maxLength": 800 },
+        "bodyPs": { "type": "string", "maxLength": 800 },
+        "category": { "type": "string", "enum": ["exam", "holiday", "admission", "general"] },
+        "date": { "type": "string", "maxLength": 20 },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "category", "date", "pinned", "createdAt"]
+    },
+    "TimetableSlot": {
+      "title": "TimetableSlot",
+      "description": "Class timetable entry shown publicly and in admin.",
+      "type": "object",
+      "properties": {
+        "course": { "type": "string", "maxLength": 80 },
+        "teacherName": { "type": "string", "maxLength": 100 },
+        "timeRange": { "type": "string", "maxLength": 50 },
+        "days": { "type": "string", "maxLength": 60 },
+        "room": { "type": "string", "maxLength": 40 },
+        "batch": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["course", "teacherName", "timeRange", "days", "batch", "createdAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Public academy course catalog item.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 100 },
+        "titlePs": { "type": "string", "maxLength": 120 },
+        "duration": { "type": "string", "maxLength": 40 },
+        "fee": { "type": "number" },
+        "level": { "type": "string", "maxLength": 40 },
+        "summary": { "type": "string", "maxLength": 350 },
+        "summaryPs": { "type": "string", "maxLength": 350 },
+        "modules": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "duration", "fee", "level", "summary", "createdAt"]
+    },
+    "StudentPortalCard": {
+      "title": "StudentPortalCard",
+      "description": "Non-PII public lookup mirror fetched only by exact student code (get only, no list).",
+      "type": "object",
+      "properties": {
+        "studentCode": { "type": "string", "maxLength": 32 },
+        "name": { "type": "string", "maxLength": 100 },
+        "fatherName": { "type": "string", "maxLength": 100 },
+        "course": { "type": "string", "maxLength": 80 },
+        "batch": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["active", "inactive", "completed"] },
+        "monthlyFee": { "type": "number" },
+        "presentDays": { "type": "number" },
+        "absentDays": { "type": "number" },
+        "leaveDays": { "type": "number" },
+        "feeStatus": { "type": "string", "enum": ["paid", "unpaid", "partial"] },
+        "lastPaidMonth": { "type": "string", "maxLength": 20 },
+        "lastReceiptNo": { "type": "string", "maxLength": 40 },
+        "latestExamTitle": { "type": "string", "maxLength": 80 },
+        "latestPercentage": { "type": "number" },
+        "latestGrade": { "type": "string", "maxLength": 10 },
+        "latestResultStatus": { "type": "string", "maxLength": 20 },
+        "typingWpm": { "type": "number" },
+        "certNumber": { "type": "string", "maxLength": 40 },
+        "certStatus": { "type": "string", "maxLength": 20 },
+        "certIssueDate": { "type": "string", "maxLength": 20 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentCode", "name", "course", "batch", "status", "updatedAt"]
+    },
+    "AcademyMeta": {
+      "title": "AcademyMeta",
+      "description": "Public academy settings and seed marker.",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "academyName": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["updatedAt"]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": { "schema": "Student", "description": "Admin-only full student directory." },
+    "/attendance/{recordId}": { "schema": "AttendanceRecord", "description": "Daily student P/A/L attendance logs." },
+    "/fees/{feeId}": { "schema": "FeeRecord", "description": "Monthly fee Bring / Not Bring records and receipt slips." },
+    "/certificates/{certId}": { "schema": "CertificateRecord", "description": "Certificate registration ledger." },
+    "/results/{resultId}": { "schema": "ResultRecord", "description": "Exam marks and grade results." },
+    "/teachers/{teacherId}": { "schema": "Teacher", "description": "Teacher profiles and salaries." },
+    "/teacherAttendance/{recordId}": { "schema": "TeacherAttendance", "description": "Daily teacher attendance logs." },
+    "/finance/{entryId}": { "schema": "FinanceEntry", "description": "Academy income and expense ledger." },
+    "/admissions/{admissionId}": { "schema": "OnlineAdmission", "description": "Public submission online admissions (admin reads)." },
+    "/notices/{noticeId}": { "schema": "Notice", "description": "Public notices and announcements." },
+    "/timetable/{slotId}": { "schema": "TimetableSlot", "description": "Public class timetable slots." },
+    "/courses/{courseId}": { "schema": "Course", "description": "Public course catalog." },
+    "/studentPortal/{studentCode}": { "schema": "StudentPortalCard", "description": "Exact-ID non-PII lookup card for Student Portal." },
+    "/academyMeta/{docId}": { "schema": "AcademyMeta", "description": "Public academy metadata and one-time seed flag." },
+    "/admins/{uid}": { "schema": "AcademyMeta", "description": "Admin role membership documents." }
+  }
+}

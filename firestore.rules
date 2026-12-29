@@ -1,0 +1,383 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'abdulwaris0325821@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptStr(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptNum(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidStudent(data) {
+      return data.keys().hasAll(['studentCode', 'name', 'fatherName', 'course', 'batch', 'monthlyFee', 'admissionDate', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['studentCode', 'name', 'fatherName', 'phone', 'whatsapp', 'course', 'batch', 'monthlyFee', 'admissionDate', 'status', 'address', 'notes', 'createdAt', 'updatedAt'])
+        && isStr(data.studentCode, 3, 32)
+        && data.studentCode.matches('^[A-Z0-9\\-]+$')
+        && isStr(data.name, 2, 100)
+        && isStr(data.fatherName, 2, 100)
+        && isOptStr(data, 'phone', 30)
+        && isOptStr(data, 'whatsapp', 30)
+        && isStr(data.course, 2, 80)
+        && isStr(data.batch, 1, 40)
+        && data.monthlyFee is number && data.monthlyFee >= 0 && data.monthlyFee <= 500000
+        && isStr(data.admissionDate, 4, 20)
+        && data.status in ['active', 'inactive', 'completed']
+        && isOptStr(data, 'address', 200)
+        && isOptStr(data, 'notes', 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttendance(data) {
+      return data.keys().hasAll(['studentId', 'studentCode', 'studentName', 'course', 'date', 'month', 'status', 'markedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['studentId', 'studentCode', 'studentName', 'course', 'date', 'month', 'status', 'markedBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.studentId)
+        && isStr(data.studentCode, 2, 32)
+        && isStr(data.studentName, 2, 100)
+        && isStr(data.course, 2, 80)
+        && isStr(data.date, 8, 10)
+        && isStr(data.month, 7, 7)
+        && data.status in ['P', 'A', 'L']
+        && isStr(data.markedBy, 1, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFee(data) {
+      return data.keys().hasAll(['studentId', 'studentCode', 'studentName', 'fatherName', 'course', 'month', 'amount', 'paidAmount', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['studentId', 'studentCode', 'studentName', 'fatherName', 'course', 'month', 'amount', 'paidAmount', 'status', 'receiptNo', 'paidDate', 'paymentMethod', 'notes', 'createdAt', 'updatedAt'])
+        && isValidId(data.studentId)
+        && isStr(data.studentCode, 2, 32)
+        && isStr(data.studentName, 2, 100)
+        && isStr(data.fatherName, 2, 100)
+        && isStr(data.course, 2, 80)
+        && isStr(data.month, 7, 7)
+        && data.amount is number && data.amount >= 0 && data.amount <= 500000
+        && data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= 500000
+        && data.status in ['paid', 'unpaid', 'partial']
+        && isOptStr(data, 'receiptNo', 40)
+        && isOptStr(data, 'paidDate', 20)
+        && (!('paymentMethod' in data) || data.paymentMethod in ['cash', 'easypaisa', 'jazzcash', 'bank'])
+        && isOptStr(data, 'notes', 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCertificate(data) {
+      return data.keys().hasAll(['certNumber', 'studentId', 'studentCode', 'studentName', 'fatherName', 'course', 'duration', 'grade', 'issueDate', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['certNumber', 'studentId', 'studentCode', 'studentName', 'fatherName', 'course', 'duration', 'grade', 'issueDate', 'status', 'remarks', 'createdAt', 'updatedAt'])
+        && isStr(data.certNumber, 3, 40)
+        && isValidId(data.studentId)
+        && isStr(data.studentCode, 2, 32)
+        && isStr(data.studentName, 2, 100)
+        && isStr(data.fatherName, 2, 100)
+        && isStr(data.course, 2, 80)
+        && isStr(data.duration, 2, 40)
+        && isStr(data.grade, 1, 10)
+        && isStr(data.issueDate, 4, 20)
+        && data.status in ['issued', 'pending', 'revoked']
+        && isOptStr(data, 'remarks', 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResult(data) {
+      return data.keys().hasAll(['studentId', 'studentCode', 'studentName', 'course', 'examTitle', 'examDate', 'totalMarks', 'obtainedMarks', 'percentage', 'grade', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['studentId', 'studentCode', 'studentName', 'course', 'examTitle', 'examDate', 'typingWpm', 'theoryMarks', 'practicalMarks', 'totalMarks', 'obtainedMarks', 'percentage', 'grade', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.studentId)
+        && isStr(data.studentCode, 2, 32)
+        && isStr(data.studentName, 2, 100)
+        && isStr(data.course, 2, 80)
+        && isStr(data.examTitle, 2, 80)
+        && isStr(data.examDate, 4, 20)
+        && isOptNum(data, 'typingWpm', 0, 300)
+        && isOptNum(data, 'theoryMarks', 0, 1000)
+        && isOptNum(data, 'practicalMarks', 0, 1000)
+        && data.totalMarks is number && data.totalMarks > 0 && data.totalMarks <= 2000
+        && data.obtainedMarks is number && data.obtainedMarks >= 0 && data.obtainedMarks <= 2000
+        && data.percentage is number && data.percentage >= 0 && data.percentage <= 100
+        && isStr(data.grade, 1, 10)
+        && data.status in ['pass', 'fail']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeacher(data) {
+      return data.keys().hasAll(['name', 'phone', 'subject', 'monthlySalary', 'joinDate', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'phone', 'subject', 'monthlySalary', 'joinDate', 'status', 'createdAt', 'updatedAt'])
+        && isStr(data.name, 2, 100)
+        && isStr(data.phone, 4, 30)
+        && isStr(data.subject, 2, 80)
+        && data.monthlySalary is number && data.monthlySalary >= 0 && data.monthlySalary <= 2000000
+        && isStr(data.joinDate, 4, 20)
+        && data.status in ['active', 'inactive']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeacherAttendance(data) {
+      return data.keys().hasAll(['teacherId', 'teacherName', 'date', 'month', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['teacherId', 'teacherName', 'date', 'month', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.teacherId)
+        && isStr(data.teacherName, 2, 100)
+        && isStr(data.date, 8, 10)
+        && isStr(data.month, 7, 7)
+        && data.status in ['P', 'A', 'L']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFinance(data) {
+      return data.keys().hasAll(['type', 'category', 'title', 'amount', 'date', 'month', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['type', 'category', 'title', 'amount', 'date', 'month', 'notes', 'createdAt', 'updatedAt'])
+        && data.type in ['income', 'expense']
+        && isStr(data.category, 2, 60)
+        && isStr(data.title, 2, 120)
+        && data.amount is number && data.amount >= 0 && data.amount <= 50000000
+        && isStr(data.date, 8, 10)
+        && isStr(data.month, 7, 7)
+        && isOptStr(data, 'notes', 250)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdmission(data) {
+      return data.keys().hasAll(['name', 'fatherName', 'phone', 'course', 'preferredBatch', 'status', 'createdAt'])
+        && data.keys().hasOnly(['name', 'fatherName', 'phone', 'whatsapp', 'course', 'preferredBatch', 'education', 'address', 'status', 'createdAt'])
+        && isStr(data.name, 2, 100)
+        && isStr(data.fatherName, 2, 100)
+        && isStr(data.phone, 7, 30)
+        && isOptStr(data, 'whatsapp', 30)
+        && isStr(data.course, 2, 80)
+        && isStr(data.preferredBatch, 1, 40)
+        && isOptStr(data, 'education', 80)
+        && isOptStr(data, 'address', 200)
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNotice(data) {
+      return data.keys().hasAll(['title', 'body', 'category', 'date', 'pinned', 'createdAt'])
+        && data.keys().hasOnly(['title', 'titlePs', 'body', 'bodyPs', 'category', 'date', 'pinned', 'createdAt'])
+        && isStr(data.title, 2, 120)
+        && isOptStr(data, 'titlePs', 150)
+        && isStr(data.body, 2, 800)
+        && isOptStr(data, 'bodyPs', 800)
+        && data.category in ['exam', 'holiday', 'admission', 'general']
+        && isStr(data.date, 4, 20)
+        && data.pinned is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTimetable(data) {
+      return data.keys().hasAll(['course', 'teacherName', 'timeRange', 'days', 'batch', 'createdAt'])
+        && data.keys().hasOnly(['course', 'teacherName', 'timeRange', 'days', 'room', 'batch', 'createdAt'])
+        && isStr(data.course, 2, 80)
+        && isStr(data.teacherName, 2, 100)
+        && isStr(data.timeRange, 2, 50)
+        && isStr(data.days, 2, 60)
+        && isOptStr(data, 'room', 40)
+        && isStr(data.batch, 1, 40)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCourse(data) {
+      return data.keys().hasAll(['title', 'duration', 'fee', 'level', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['title', 'titlePs', 'duration', 'fee', 'level', 'summary', 'summaryPs', 'modules', 'createdAt'])
+        && isStr(data.title, 2, 100)
+        && isOptStr(data, 'titlePs', 120)
+        && isStr(data.duration, 2, 40)
+        && data.fee is number && data.fee >= 0 && data.fee <= 500000
+        && isStr(data.level, 2, 40)
+        && isStr(data.summary, 4, 350)
+        && isOptStr(data, 'summaryPs', 350)
+        && (!('modules' in data) || (data.modules is list && data.modules.size() <= 12 && (data.modules.size() == 0 || data.modules[0] is string)))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPortalCard(data) {
+      return data.keys().hasAll(['studentCode', 'name', 'course', 'batch', 'status', 'updatedAt'])
+        && data.keys().hasOnly(['studentCode', 'name', 'fatherName', 'course', 'batch', 'status', 'monthlyFee', 'presentDays', 'absentDays', 'leaveDays', 'feeStatus', 'lastPaidMonth', 'lastReceiptNo', 'latestExamTitle', 'latestPercentage', 'latestGrade', 'latestResultStatus', 'typingWpm', 'certNumber', 'certStatus', 'certIssueDate', 'updatedAt'])
+        && isStr(data.studentCode, 3, 32)
+        && isStr(data.name, 2, 100)
+        && isOptStr(data, 'fatherName', 100)
+        && isStr(data.course, 2, 80)
+        && isStr(data.batch, 1, 40)
+        && data.status in ['active', 'inactive', 'completed']
+        && isOptNum(data, 'monthlyFee', 0, 500000)
+        && isOptNum(data, 'presentDays', 0, 2000)
+        && isOptNum(data, 'absentDays', 0, 2000)
+        && isOptNum(data, 'leaveDays', 0, 2000)
+        && (!('feeStatus' in data) || data.feeStatus in ['paid', 'unpaid', 'partial'])
+        && isOptStr(data, 'lastPaidMonth', 20)
+        && isOptStr(data, 'lastReceiptNo', 40)
+        && isOptStr(data, 'latestExamTitle', 80)
+        && isOptNum(data, 'latestPercentage', 0, 100)
+        && isOptStr(data, 'latestGrade', 10)
+        && isOptStr(data, 'latestResultStatus', 20)
+        && isOptNum(data, 'typingWpm', 0, 300)
+        && isOptStr(data, 'certNumber', 40)
+        && isOptStr(data, 'certStatus', 20)
+        && isOptStr(data, 'certIssueDate', 20)
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // PII & Core Admin Collections
+    match /students/{studentId} {
+      allow get: if isValidId(studentId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(studentId) && isAdmin() && isValidStudent(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(studentId) && isValidStudent(incoming()) && isAdmin() && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isValidId(studentId) && isAdmin();
+    }
+
+    match /attendance/{recordId} {
+      allow get: if isValidId(recordId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(recordId) && isAdmin() && isValidAttendance(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(recordId) && isValidAttendance(incoming()) && isAdmin() && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isValidId(recordId) && isAdmin();
+    }
+
+    match /fees/{feeId} {
+      allow get: if isValidId(feeId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(feeId) && isAdmin() && isValidFee(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(feeId) && isValidFee(incoming()) && isAdmin() && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isValidId(feeId) && isAdmin();
+    }
+
+    match /certificates/{certId} {
+      allow get: if isValidId(certId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(certId) && isAdmin() && isValidCertificate(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(certId) && isValidCertificate(incoming()) && isAdmin() && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isValidId(certId) && isAdmin();
+    }
+
+    match /results/{resultId} {
+      allow get: if isValidId(resultId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(resultId) && isAdmin() && isValidResult(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(resultId) && isValidResult(incoming()) && isAdmin() && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isValidId(resultId) && isAdmin();
+    }
+
+    match /teachers/{teacherId} {
+      allow get: if isValidId(teacherId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(teacherId) && isAdmin() && isValidTeacher(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(teacherId) && isValidTeacher(incoming()) && isAdmin() && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isValidId(teacherId) && isAdmin();
+    }
+
+    match /teacherAttendance/{recordId} {
+      allow get: if isValidId(recordId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(recordId) && isAdmin() && isValidTeacherAttendance(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(recordId) && isValidTeacherAttendance(incoming()) && isAdmin() && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isValidId(recordId) && isAdmin();
+    }
+
+    match /finance/{entryId} {
+      allow get: if isValidId(entryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(entryId) && isAdmin() && isValidFinance(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(entryId) && isValidFinance(incoming()) && isAdmin() && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+
+    // Online Admissions: Public can submit new pending application; only Admin can read/update/delete
+    match /admissions/{admissionId} {
+      allow get: if isValidId(admissionId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(admissionId) && isValidAdmission(incoming()) && incoming().status == 'pending' && incoming().createdAt == request.time;
+      allow update: if isValidId(admissionId) && isValidAdmission(incoming()) && isAdmin() && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(admissionId) && isAdmin();
+    }
+
+    // Public Non-PII Catalog Collections
+    match /notices/{noticeId} {
+      allow get: if isValidId(noticeId);
+      allow list: if true;
+      allow create: if isValidId(noticeId) && isAdmin() && isValidNotice(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(noticeId) && isValidNotice(incoming()) && isAdmin() && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(noticeId) && isAdmin();
+    }
+
+    match /timetable/{slotId} {
+      allow get: if isValidId(slotId);
+      allow list: if true;
+      allow create: if isValidId(slotId) && isAdmin() && isValidTimetable(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(slotId) && isValidTimetable(incoming()) && isAdmin() && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(slotId) && isAdmin();
+    }
+
+    match /courses/{courseId} {
+      allow get: if isValidId(courseId);
+      allow list: if true;
+      allow create: if isValidId(courseId) && isAdmin() && isValidCourse(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(courseId) && isValidCourse(incoming()) && isAdmin() && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(courseId) && isAdmin();
+    }
+
+    // Exact-ID Non-PII Student Portal Card (GET only, NO LIST so student records cannot be scraped)
+    match /studentPortal/{studentCode} {
+      allow get: if isValidId(studentCode);
+      allow list: if isAdmin();
+      allow create: if isValidId(studentCode) && isAdmin() && isValidPortalCard(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(studentCode) && isValidPortalCard(incoming()) && isAdmin() && incoming().updatedAt == request.time;
+      allow delete: if isValidId(studentCode) && isAdmin();
+    }
+
+    match /academyMeta/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if false;
+      allow create, update: if isValidId(docId) && isAdmin() && incoming().updatedAt == request.time && incoming().keys().hasOnly(['seeded', 'academyName', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+  }
+}

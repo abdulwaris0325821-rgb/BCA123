@@ -1,0 +1,6 @@
+{
+  "name": "Burhan Computer Academy",
+  "description": "Complete 3D-animated website, student portal, and school management system for Burhan Computer Academy Pishin with bilingual English/Pashto support, dark mode, QR ID cards, fees, attendance, results, certificates, finance, and WhatsApp broadcasting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
